@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RapidFlow Plumbing — Owner Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#f4f6f9;
+    --side:#1b2434;
+    --side2:#232f44;
+    --card:#ffffff;
+    --blue:#2563b0;
+    --blue2:#3178cc;
+    --green:#2e9e5b;
+    --amber:#e8930c;
+    --red:#d64545;
+    --ink:#243043;
+    --muted:#69758a;
+    --line:#e3e8ef;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  button{font-family:inherit;cursor:pointer}
+
+  /* Login gate */
+  .gate{position:fixed;inset:0;background:linear-gradient(150deg,#1b2434 0%,#2a3b57 100%);display:flex;align-items:center;justify-content:center;z-index:100}
+  .gate-card{background:#fff;border-radius:14px;padding:40px 36px;width:min(92vw,380px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .gate-card .lock{font-size:2rem;margin-bottom:8px}
+  .gate-card h1{font-size:1.3rem;margin-bottom:4px}
+  .gate-card p{color:var(--muted);font-size:.9rem;margin-bottom:20px}
+  .gate-card input{width:100%;padding:13px;border:1px solid var(--line);border-radius:8px;font-size:1rem;margin-bottom:12px}
+  .gate-card button{width:100%;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:13px;font-weight:800;font-size:1rem}
+  .gate-card button:hover{background:var(--blue2)}
+  .gate-card .hint{margin-top:12px;font-size:.78rem;color:var(--muted)}
+
+  .app{display:none;min-height:100vh}
+  .app.in{display:grid;grid-template-columns:230px 1fr}
+
+  aside{background:var(--side);color:#c6cfdd;padding:26px 0}
+  .logo{padding:0 22px 22px;border-bottom:1px solid #2e3b52;margin-bottom:16px}
+  .logo b{color:#fff;font-size:1.1rem}
+  .logo span{display:block;font-size:.75rem;color:#8fa0b8;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .navi{list-style:none}
+  .navi li{padding:12px 22px;font-weight:600;font-size:.95rem;cursor:pointer;border-left:3px solid transparent}
+  .navi li:hover{background:var(--side2)}
+  .navi li.on{background:var(--side2);border-left-color:var(--amber);color:#fff}
+
+  main{padding:30px 34px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;flex-wrap:wrap;gap:12px}
+  .top h2{font-size:1.5rem}
+  .top .date{color:var(--muted);font-size:.9rem}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .stat .lbl{font-size:.8rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .stat .val{font-size:1.9rem;font-weight:900;margin:4px 0 2px}
+  .stat .chg{font-size:.8rem;font-weight:700}
+  .up{color:var(--green)} .warn{color:var(--amber)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:26px}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:10px}
+  .panel-head h3{font-size:1.05rem}
+  .panel-head input{padding:9px 14px;border:1px solid var(--line);border-radius:8px;font-size:.9rem;width:220px}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f8fafc;text-align:left;padding:11px 16px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+  td{padding:13px 16px;border-bottom:1px solid var(--line);font-size:.93rem;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8fafc}
+  .who b{display:block}
+  .who small{color:var(--muted)}
+  select.st{padding:7px 10px;border-radius:999px;border:none;font-weight:700;font-size:.8rem;cursor:pointer;-webkit-appearance:none;appearance:none;text-align:center}
+  .st.new{background:#fdeeda;color:#a36207}
+  .st.contacted{background:#e0ebf8;color:#215a9c}
+  .st.booked{background:#def2e6;color:#1f7a43}
+  .st.done{background:#e9ecf1;color:#5a6578}
+  .call{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-size:.85rem;text-decoration:none;display:inline-block}
+  .call:hover{filter:brightness(1.08)}
+
+  .invoices .paid{color:var(--green);font-weight:800}
+  .invoices .duev{color:var(--red);font-weight:800}
+  .copy{background:#eef2f7;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:700;font-size:.83rem}
+  .copy:hover{background:#e2e9f2}
+
+  .foot{text-align:center;color:var(--muted);font-size:.8rem;padding:10px 0 30px}
+  .foot a{color:#f7941d;font-weight:700;text-decoration:none}
+
+  @media(max-width:900px){
+    .app.in{grid-template-columns:1fr}
+    aside{display:flex;align-items:center;overflow-x:auto;padding:10px}
+    .logo{border:none;padding:0 16px;margin:0;white-space:nowrap}
+    .navi{display:flex}
+    .navi li{white-space:nowrap;border-left:none;border-bottom:3px solid transparent}
+    .navi li.on{border-left:none;border-bottom-color:var(--amber)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    main{padding:20px}
+    .panel{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" onsubmit="event.preventDefault();document.getElementById('gate').style.display='none';document.getElementById('app').classList.add('in');">
+    <div class="lock">🔒</div>
+    <h1>RapidFlow Plumbing</h1>
+    <p>Owner dashboard — sign in to continue</p>
+    <input type="password" placeholder="Password" required>
+    <button type="submit">Sign In</button>
+    <div class="hint">Demo: type anything and hit Sign In</div>
+  </form>
+</div>
+
+<div class="app" id="app">
+  <aside>
+    <div class="logo"><b>🔧 RapidFlow</b><span>Owner Dashboard</span></div>
+    <ul class="navi">
+      <li class="on">📋 Leads</li>
+      <li onclick="alert('Demo — this tab would show all invoices')">💵 Invoices</li>
+      <li onclick="alert('Demo — this tab would show your job photo log')">📸 Job Photos</li>
+      <li onclick="alert('Demo — this tab would show settings')">⚙️ Settings</li>
+    </ul>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h2>Good morning, Mike 👋</h2>
+      <span class="date" id="today"></span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="lbl">New leads</div><div class="val" id="statNew">3</div><div class="chg up">from your website</div></div>
+      <div class="stat"><div class="lbl">Jobs booked</div><div class="val" id="statBooked">2</div><div class="chg up">this week</div></div>
+      <div class="stat"><div class="lbl">Invoices due</div><div class="val">$1,840</div><div class="chg warn">2 unpaid</div></div>
+      <div class="stat"><div class="lbl">Paid this month</div><div class="val">$6,210</div><div class="chg up">▲ 18% vs last month</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Quote requests from your website</h3>
+        <input type="text" id="search" placeholder="Search leads..." oninput="filterRows(this.value)">
+      </div>
+      <table id="leads">
+        <thead><tr><th>Customer</th><th>Job</th><th>Received</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="who"><b>Maria Gonzalez</b><small>Sherman Oaks</small></td><td>Water heater replacement</td><td>Today, 7:42 AM</td><td><select class="st new" onchange="setStatus(this)"><option selected>New</option><option>Contacted</option><option>Booked</option><option>Done</option></select></td><td><a class="call" href="tel:5555550101">📞 Call</a></td></tr>
+          <tr><td class="who"><b>James Park</b><small>Studio City</small></td><td>Kitchen sink leak</td><td>Today, 6:15 AM</td><td><select class="st new" onchange="setStatus(this)"><option selected>New</option><option>Contacted</option><option>Booked</option><option>Done</option></select></td><td><a class="call" href="tel:5555550102">📞 Call</a></td></tr>
+          <tr><td class="who"><b>Angela Wu</b><small>Van Nuys</small></td><td>Bathroom remodel rough-in</td><td>Yesterday</td><td><select class="st new" onchange="setStatus(this)"><option selected>New</option><option>Contacted</option><option>Booked</option><option>Done</option></select></td><td><a class="call" href="tel:5555550103">📞 Call</a></td></tr>
+          <tr><td class="who"><b>Robert Miller</b><small>Encino</small></td><td>Slab leak detection</td><td>Yesterday</td><td><select class="st contacted" onchange="setStatus(this)"><option>New</option><option selected>Contacted</option><option>Booked</option><option>Done</option></select></td><td><a class="call" href="tel:5555550104">📞 Call</a></td></tr>
+          <tr><td class="who"><b>Dana Feldman</b><small>Tarzana</small></td><td>Repipe estimate</td><td>Tuesday</td><td><select class="st booked" onchange="setStatus(this)"><option>New</option><option>Contacted</option><option selected>Booked</option><option>Done</option></select></td><td><a class="call" href="tel:5555550105">📞 Call</a></td></tr>
+          <tr><td class="who"><b>Carlos Rivera</b><small>Reseda</small></td><td>Garbage disposal install</td><td>Monday</td><td><select class="st done" onchange="setStatus(this)"><option>New</option><option>Contacted</option><option>Booked</option><option selected>Done</option></select></td><td><a class="call" href="tel:5555550106">📞 Call</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel invoices">
+      <div class="panel-head"><h3>Recent invoices</h3></div>
+      <table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>#1047</td><td>Dana Feldman</td><td>$1,200</td><td class="duev">Due</td><td><button class="copy" onclick="this.textContent='✓ Copied!';setTimeout(()=>this.textContent='Copy pay link',1200)">Copy pay link</button></td></tr>
+          <tr><td>#1046</td><td>Carlos Rivera</td><td>$640</td><td class="duev">Due</td><td><button class="copy" onclick="this.textContent='✓ Copied!';setTimeout(()=>this.textContent='Copy pay link',1200)">Copy pay link</button></td></tr>
+          <tr><td>#1045</td><td>Tom Braxton</td><td>$2,850</td><td class="paid">Paid ✓</td><td></td></tr>
+          <tr><td>#1044</td><td>Lucy Tran</td><td>$390</td><td class="paid">Paid ✓</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="foot">Demo dashboard by <a href="https://tradesmensites.com">Tradesmen Sites</a> — sample data, no real customer information</div>
+  </main>
+</div>
+
+<script>
+document.getElementById('today').textContent = new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+
+function setStatus(sel){
+  sel.className = 'st ' + sel.value.toLowerCase();
+  recount();
+}
+function recount(){
+  const sels = document.querySelectorAll('#leads select');
+  let n=0,b=0;
+  sels.forEach(s=>{ if(s.value==='New')n++; if(s.value==='Booked')b++; });
+  document.getElementById('statNew').textContent = n;
+  document.getElementById('statBooked').textContent = b;
+}
+function filterRows(q){
+  q = q.toLowerCase();
+  document.querySelectorAll('#leads tbody tr').forEach(tr=>{
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+
+</body>
+</html>
